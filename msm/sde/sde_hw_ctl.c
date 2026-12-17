@@ -639,7 +639,7 @@ static inline u32 sde_hw_ctl_get_intf(struct sde_hw_ctl *ctx)
 {
 	struct sde_hw_blk_reg_map *c;
 	u32 ctl_top;
-	u32 intf_active = 0;
+	u32 intf;
 
 	if (!ctx) {
 		pr_err("Invalid input argument\n");
@@ -648,11 +648,9 @@ static inline u32 sde_hw_ctl_get_intf(struct sde_hw_ctl *ctx)
 
 	c = &ctx->hw;
 	ctl_top = SDE_REG_READ(c, CTL_TOP);
+	intf = (ctl_top >> 4) & 0xF;
 
-	intf_active = (ctl_top > 0) ?
-		BIT(ctl_top - 1) : 0;
-
-	return intf_active;
+	return intf ? BIT(intf - 1) : 0;
 }
 
 static u32 sde_hw_ctl_poll_reset_status(struct sde_hw_ctl *ctx, u32 timeout_us)

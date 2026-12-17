@@ -3345,13 +3345,13 @@ static int _sde_kms_get_splash_data(struct sde_splash_data *data)
 		return -EINVAL;
 	}
 
-	node = of_find_node_by_name(parent, node_name);
+	node = of_get_child_by_name(parent, node_name);
 	if (!node) {
-		SDE_DEBUG("failed to find node %s\n", node_name);
+		SDE_ERROR("failed to find node %s\n", node_name);
 		return -EINVAL;
 	}
 
-	node1 = of_find_node_by_name(parent, "disp_rdump_region");
+	node1 = of_get_child_by_name(parent, "disp_rdump_region");
 	if (!node1)
 		SDE_DEBUG("failed to find disp ramdump memory reservation\n");
 

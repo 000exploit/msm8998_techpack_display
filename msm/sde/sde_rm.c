@@ -736,8 +736,8 @@ int sde_rm_init(struct sde_rm *rm,
 		struct sde_lm_cfg *lm = &cat->mixer[i];
 
 		if (lm->pingpong == PINGPONG_MAX) {
-			SDE_ERROR("mixer %d without pingpong\n", lm->id);
-			goto fail;
+			SDE_DEBUG("skip mixer %d without pingpong\n", lm->id);
+			continue;
 		}
 
 		rc = _sde_rm_hw_blk_create(rm, cat, mmio, SDE_HW_BLK_LM,
@@ -1744,9 +1744,8 @@ int sde_rm_cont_splash_res_init(struct msm_drm_private *priv,
 	struct sde_rm_hw_iter iter_c;
 	int index = 0, ctl_top_cnt;
 	struct sde_kms *sde_kms = NULL;
-	struct sde_hw_mdp *hw_mdp;
 	struct sde_splash_display *splash_display;
-	u8 intf_sel;
+	u32 intf_sel;
 
 	if (!priv || !rm || !cat || !splash_data) {
 		SDE_ERROR("invalid input parameters\n");
@@ -1765,8 +1764,6 @@ int sde_rm_cont_splash_res_init(struct msm_drm_private *priv,
 		return -EINVAL;
 	}
 	sde_kms = to_sde_kms(priv->kms);
-
-	hw_mdp = sde_rm_get_mdp(rm);
 
 	sde_rm_init_hw_iter(&iter_c, 0, SDE_HW_BLK_CTL);
 	while (_sde_rm_get_hw_locked(rm, &iter_c)
