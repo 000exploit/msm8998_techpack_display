@@ -1901,17 +1901,23 @@ static int sde_mixer_parse_dt(struct device_node *np,
 		if (cwb_pref && !strcmp(cwb_pref, "cwb"))
 			set_bit(SDE_DISP_CWB_PREF, &mixer->features);
 
-		mixer->pingpong = pp_count > 0 ? pp_idx + PINGPONG_0
-							: PINGPONG_MAX;
-		mixer->dspp = dspp_count > 0 ? dspp_idx + DSPP_0
-							: DSPP_MAX;
-		mixer->ds = ds_count > 0 ? ds_idx + DS_0 : DS_MAX;
-		pp_count--;
-		dspp_count--;
-		ds_count--;
-		pp_idx++;
-		dspp_idx++;
-		ds_idx++;
+		if ((i < ROT_LM_OFFSET) || (i >= LINE_LM_OFFSET)) {
+			mixer->pingpong = pp_count > 0 ? pp_idx + PINGPONG_0
+								: PINGPONG_MAX;
+			mixer->dspp = dspp_count > 0 ? dspp_idx + DSPP_0
+								: DSPP_MAX;
+			mixer->ds = ds_count > 0 ? ds_idx + DS_0 : DS_MAX;
+			pp_count--;
+			dspp_count--;
+			ds_count--;
+			pp_idx++;
+			dspp_idx++;
+			ds_idx++;
+		} else {
+			mixer->pingpong = PINGPONG_MAX;
+			mixer->dspp = DSPP_MAX;
+			mixer->ds = DS_MAX;
+		}
 
 		mixer_count++;
 
@@ -4178,6 +4184,11 @@ static int _sde_hardware_pre_caps(struct sde_mdss_cfg *sde_cfg, uint32_t hw_rev)
 		sde_cfg->ts_prefill_rev = 1;
 		clear_bit(MDSS_INTR_LTM_0_INTR, sde_cfg->mdss_irqs);
 		clear_bit(MDSS_INTR_LTM_1_INTR, sde_cfg->mdss_irqs);
+		clear_bit(MDSS_INTF_TEAR_1_INTR, sde_cfg->mdss_irqs);
+		clear_bit(MDSS_INTF_TEAR_2_INTR, sde_cfg->mdss_irqs);
+		clear_bit(MDSS_INTR_INTF_4_INTR, sde_cfg->mdss_irqs);
+		clear_bit(MDSS_INTR_AD4_0_INTR, sde_cfg->mdss_irqs);
+		clear_bit(MDSS_INTR_AD4_1_INTR, sde_cfg->mdss_irqs);
 		sde_cfg->has_decimation = true;
 		sde_cfg->has_cursor = true;
 		sde_cfg->has_hdr = true;
