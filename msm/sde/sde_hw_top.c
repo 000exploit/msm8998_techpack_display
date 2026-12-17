@@ -472,6 +472,9 @@ struct sde_hw_sid *sde_hw_sid_init(void __iomem *addr,
 
 void sde_hw_sid_rotator_set(struct sde_hw_sid *sid)
 {
+	if (!sid)
+		return;
+
 	SDE_REG_WRITE(&sid->hw, ROT_SID_RD, ROT_SID_ID_VAL);
 	SDE_REG_WRITE(&sid->hw, ROT_SID_WR, ROT_SID_ID_VAL);
 }

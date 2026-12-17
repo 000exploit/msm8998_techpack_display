@@ -3486,19 +3486,25 @@ static int _sde_kms_hw_init_ioremap(struct sde_kms *sde_kms,
 							"sde_imem_phys");
 	}
 
-	sde_kms->sid = msm_ioremap(platformdev, "sid_phys",
-							"sid_phys");
-	if (IS_ERR(sde_kms->sid)) {
-		rc = PTR_ERR(sde_kms->sid);
-		SDE_ERROR("sid register memory map failed: %d\n", rc);
-		sde_kms->sid = NULL;
-		goto error;
-	}
+	sde_kms->sid = NULL;
+	sde_kms->sid_len = 0;
+	if (platform_get_resource_byname(platformdev, IORESOURCE_MEM,
+					 "sid_phys")) {
+		sde_kms->sid = msm_ioremap(platformdev, "sid_phys",
+					   "sid_phys");
+		if (IS_ERR(sde_kms->sid)) {
+			rc = PTR_ERR(sde_kms->sid);
+			SDE_ERROR("sid register memory map failed: %d\n", rc);
+			sde_kms->sid = NULL;
+			goto error;
+		}
 
-	sde_kms->sid_len = msm_iomap_size(platformdev, "sid_phys");
-	rc =  sde_dbg_reg_register_base("sid", sde_kms->sid, sde_kms->sid_len);
-	if (rc)
-		SDE_ERROR("dbg base register sid failed: %d\n", rc);
+		sde_kms->sid_len = msm_iomap_size(platformdev, "sid_phys");
+		rc = sde_dbg_reg_register_base("sid", sde_kms->sid,
+					       sde_kms->sid_len);
+		if (rc)
+			SDE_ERROR("dbg base register sid failed: %d\n", rc);
+	}
 
 error:
 	return rc;
@@ -3689,12 +3695,17 @@ static int _sde_kms_hw_init_blocks(struct sde_kms *sde_kms,
 		sde_kms->hw_uidle = NULL;
 	}
 
-	sde_kms->hw_sid = sde_hw_sid_init(sde_kms->sid,
-				sde_kms->sid_len, sde_kms->catalog);
-	if (IS_ERR(sde_kms->hw_sid)) {
-		SDE_ERROR("failed to init sid %ld\n", PTR_ERR(sde_kms->hw_sid));
+	if (sde_kms->sid) {
+		sde_kms->hw_sid = sde_hw_sid_init(sde_kms->sid,
+					sde_kms->sid_len, sde_kms->catalog);
+		if (IS_ERR(sde_kms->hw_sid)) {
+			SDE_ERROR("failed to init sid %ld\n",
+				  PTR_ERR(sde_kms->hw_sid));
+			sde_kms->hw_sid = NULL;
+			goto power_error;
+		}
+	} else {
 		sde_kms->hw_sid = NULL;
-		goto power_error;
 	}
 
 	rc = sde_core_perf_init(&sde_kms->perf, dev, sde_kms->catalog,
