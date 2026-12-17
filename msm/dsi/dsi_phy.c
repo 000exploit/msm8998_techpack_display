@@ -177,9 +177,16 @@ static int dsi_phy_supplies_init(struct platform_device *pdev,
 
 	regs = &phy->pwr_info.digital;
 	for (i = 0; i < regs->count; i++) {
-		vreg = devm_regulator_get(&pdev->dev, regs->vregs[i].vreg_name);
+		vreg = devm_regulator_get_optional(&pdev->dev,
+				regs->vregs[i].vreg_name);
 		rc = PTR_RET(vreg);
-		if (rc) {
+		if (rc == -ENODEV) {
+			/* MDSS GDSC is managed as a power domain */
+			devm_kfree(&pdev->dev, regs->vregs);
+			regs->vregs = NULL;
+			regs->count = 0;
+			break;
+		} else if (rc) {
 			DSI_PHY_ERR(phy, "failed to get %s regulator\n",
 			       regs->vregs[i].vreg_name);
 			goto error_host_pwr;
