@@ -993,6 +993,9 @@ exit:
 	return threshold_lines;
 }
 
+static void sde_encoder_phys_cmd_connect_te(
+		struct sde_encoder_phys *phys_enc, bool enable);
+
 static void sde_encoder_phys_cmd_tearcheck_config(
 		struct sde_encoder_phys *phys_enc)
 {
@@ -1106,6 +1109,11 @@ static void sde_encoder_phys_cmd_tearcheck_config(
 		phys_enc->hw_pp->ops.enable_tearcheck(phys_enc->hw_pp,
 				tc_enable);
 	}
+
+	if (tc_enable)
+		sde_encoder_phys_cmd_connect_te(phys_enc, true);
+
+	cmd_enc->tearcheck_configured = tc_enable;
 }
 
 static void _sde_encoder_phys_cmd_pingpong_config(
@@ -1321,6 +1329,7 @@ static void sde_encoder_phys_cmd_disable(struct sde_encoder_phys *phys_enc)
 		phys_enc->hw_pp->ops.enable_tearcheck(phys_enc->hw_pp,
 				false);
 
+	cmd_enc->tearcheck_configured = false;
 	phys_enc->enable_state = SDE_ENC_DISABLED;
 }
 
@@ -1373,6 +1382,11 @@ static int sde_encoder_phys_cmd_prepare_for_kickoff(
 		return -EINVAL;
 	}
 	SDE_DEBUG_CMDENC(cmd_enc, "pp %d\n", phys_enc->hw_pp->idx - PINGPONG_0);
+
+	if (!cmd_enc->tearcheck_configured &&
+			!phys_enc->cont_splash_enabled &&
+			phys_enc->enable_state == SDE_ENC_ENABLED)
+		sde_encoder_phys_cmd_tearcheck_config(phys_enc);
 
 	phys_enc->frame_trigger_mode = params->frame_trigger_mode;
 	SDE_EVT32(DRMID(phys_enc->parent), phys_enc->hw_pp->idx - PINGPONG_0,
