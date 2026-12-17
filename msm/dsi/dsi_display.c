@@ -7175,6 +7175,22 @@ int dsi_display_prepare(struct dsi_display *display)
 		       display->name, rc);
 		goto error_phy_disable;
 	}
+
+	if (display->is_cont_splash_enabled) {
+		/*
+		 * Bootloader leaves the controller running with its own
+		 * trigger/lane configuration. Re-apply the host setup from
+		 * the kernel panel config before the first frame is kicked
+		 * off without resetting the controller or panel.
+		 */
+		rc = dsi_display_ctrl_update(display);
+		if (rc) {
+			DSI_ERR("[%s] failed to re-apply DSI host config, rc=%d\n",
+			       display->name, rc);
+			goto error_ctrl_deinit;
+		}
+	}
+
 	/* Set up DSI ERROR event callback */
 	dsi_display_register_error_handler(display);
 
