@@ -941,14 +941,30 @@ static int dsi_pll_10nm_lock_status(struct mdss_pll_resources *pll)
 {
 	int rc;
 	u32 status;
+	u32 ctrl0;
 	u32 const delay_us = 100;
 	u32 const timeout_us = 5000;
+
+	/*
+	 * PLL register space may stall if read while the PLL power bit in
+	 * PHY_CMN_CTRL_0 is clear (e.g. during handoff detection from
+	 * clk_register before the DSI PHY driver is up). Mirror pll_reg_read()
+	 * and temporarily set the PLL power bit around the status read.
+	 */
+	ctrl0 = MDSS_PLL_REG_R(pll->phy_base, PHY_CMN_CTRL_0);
+	if (!(ctrl0 & BIT(5))) {
+		MDSS_PLL_REG_W(pll->phy_base, PHY_CMN_CTRL_0, ctrl0 | BIT(5));
+		ndelay(250);
+	}
 
 	rc = readl_poll_timeout_atomic(pll->pll_base + PLL_COMMON_STATUS_ONE,
 				       status,
 				       ((status & BIT(0)) > 0),
 				       delay_us,
 				       timeout_us);
+
+	if (!(ctrl0 & BIT(5)))
+		MDSS_PLL_REG_W(pll->phy_base, PHY_CMN_CTRL_0, ctrl0);
 	if (rc)
 		pr_err("DSI PLL(%d) lock failed, status=0x%08x\n",
 			pll->index, status);
@@ -1229,13 +1245,13 @@ static unsigned long vco_10nm_recalc_rate(struct clk_hw *hw,
 		return 0;
 	}
 
-	if (!dsi_pll_10nm_lock_status(pll))
+	rc = dsi_pll_10nm_lock_status(pll);
+	if (!rc)
 		pll->handoff_resources = true;
-
 
 	(void)mdss_pll_resource_enable(pll, false);
 
-	return rc;
+	return 0;
 }
 
 static int pixel_clk_get_div(void *context, unsigned int reg, unsigned int *div)
