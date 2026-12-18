@@ -16,6 +16,8 @@
 #include "dp_pll.h"
 #include "hdmi_pll.h"
 
+#define PLLDBG(fmt, ...) pr_info("PLLDBG: " fmt, ##__VA_ARGS__)
+
 int mdss_pll_resource_enable(struct mdss_pll_resources *pll_res, bool enable)
 {
 	int rc = 0;
@@ -347,6 +349,12 @@ static int mdss_pll_probe(struct platform_device *pdev)
 				pll_res->index, rc);
 		return rc;
 	}
+
+	PLLDBG("probe ndx=%d gdsc=0x%08x disabled=%d iface_clk=%p\n",
+	       pll_res->index,
+	       pll_res->gdsc_base ? readl_relaxed(pll_res->gdsc_base) : 0,
+	       pll_res->gdsc_base ? is_gdsc_disabled(pll_res) : -1,
+	       pll_res->mp.clk_config ? pll_res->mp.clk_config[0].clk : NULL);
 
 	rc = mdss_pll_clock_register(pdev, pll_res);
 	if (rc) {

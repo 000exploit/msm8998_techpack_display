@@ -15,6 +15,8 @@
 #define CREATE_TRACE_POINTS
 #include "pll_trace.h"
 
+#define PLLDBG(fmt, ...) pr_info("PLLDBG: " fmt, ##__VA_ARGS__)
+
 #define VCO_DELAY_USEC 1
 
 #define MHZ_250		250000000UL
@@ -222,12 +224,15 @@ static inline int pll_reg_read(void *context, unsigned int reg,
 	 * driver, only PLL power is needed to enable here.
 	 */
 
+	PLLDBG("pll_reg_read ndx=%d reg=0x%x gdsc_disabled=%d begin\n",
+	       rsc->index, reg, is_gdsc_disabled(rsc));
 	data = MDSS_PLL_REG_R(rsc->phy_base, PHY_CMN_CTRL_0);
 	MDSS_PLL_REG_W(rsc->phy_base, PHY_CMN_CTRL_0, data | BIT(5));
 	ndelay(250);
 	*val = MDSS_PLL_REG_R(rsc->pll_base, reg);
-
 	MDSS_PLL_REG_W(rsc->phy_base, PHY_CMN_CTRL_0, data);
+	PLLDBG("pll_reg_read ndx=%d reg=0x%x val=0x%08x done\n",
+	       rsc->index, reg, *val);
 
 	(void)mdss_pll_resource_enable(rsc, false);
 
@@ -672,6 +677,8 @@ static int vco_10nm_set_rate(struct clk_hw *hw, unsigned long rate,
 	}
 
 	pr_debug("ndx=%d, rate=%lu\n", rsc->index, rate);
+	PLLDBG("set_rate ndx=%d rate=%lu gdsc_disabled=%d\n",
+	       rsc->index, rate, is_gdsc_disabled(rsc));
 
 	rsc->vco_current_rate = rate;
 	rsc->vco_ref_clk_rate = vco->ref_clk_rate;
@@ -952,6 +959,8 @@ static int dsi_pll_10nm_lock_status(struct mdss_pll_resources *pll)
 	 * and temporarily set the PLL power bit around the status read.
 	 */
 	ctrl0 = MDSS_PLL_REG_R(pll->phy_base, PHY_CMN_CTRL_0);
+	PLLDBG("lock_status ndx=%d ctrl0=0x%08x gdsc_disabled=%d\n",
+	       pll->index, ctrl0, is_gdsc_disabled(pll));
 	if (!(ctrl0 & BIT(5))) {
 		MDSS_PLL_REG_W(pll->phy_base, PHY_CMN_CTRL_0, ctrl0 | BIT(5));
 		ndelay(250);
@@ -965,6 +974,8 @@ static int dsi_pll_10nm_lock_status(struct mdss_pll_resources *pll)
 
 	if (!(ctrl0 & BIT(5)))
 		MDSS_PLL_REG_W(pll->phy_base, PHY_CMN_CTRL_0, ctrl0);
+	PLLDBG("lock_status ndx=%d rc=%d status=0x%08x\n",
+	       pll->index, rc, status);
 	if (rc)
 		pr_err("DSI PLL(%d) lock failed, status=0x%08x\n",
 			pll->index, status);
@@ -1165,6 +1176,10 @@ static int vco_10nm_prepare(struct clk_hw *hw)
 		return -EINVAL;
 	}
 
+	PLLDBG("prepare ndx=%d handoff=%d cached=%lu gdsc_disabled=%d\n",
+	       pll->index, pll->handoff_resources, pll->vco_cached_rate,
+	       is_gdsc_disabled(pll));
+
 	/* Skip vco recalculation for continuous splash use case */
 	if (pll->handoff_resources)
 		return 0;
@@ -1227,10 +1242,14 @@ static unsigned long vco_10nm_recalc_rate(struct clk_hw *hw,
 		return 0;
 	}
 
+	PLLDBG("recalc ndx=%d current=%lld cached=%lu gdsc_disabled=%d\n",
+	       pll->index, pll->vco_current_rate, pll->vco_cached_rate,
+	       is_gdsc_disabled(pll));
+
 	/*
-	 * In the case when vco arte is set, the recalculation function should
+	 * In the case when vco rate is set, the recalculation function should
 	 * return the current rate as to avoid trying to set the vco rate
-	 * again. However durng handoff, recalculation should set the flag
+	 * again. However during handoff, recalculation should set the flag
 	 * according to the status of PLL.
 	 */
 	if (pll->vco_current_rate != 0) {
@@ -1248,6 +1267,8 @@ static unsigned long vco_10nm_recalc_rate(struct clk_hw *hw,
 	rc = dsi_pll_10nm_lock_status(pll);
 	if (!rc)
 		pll->handoff_resources = true;
+	PLLDBG("recalc ndx=%d lock_rc=%d handoff=%d\n",
+	       pll->index, rc, pll->handoff_resources);
 
 	(void)mdss_pll_resource_enable(pll, false);
 
