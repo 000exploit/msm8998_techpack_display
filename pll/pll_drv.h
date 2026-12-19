@@ -127,6 +127,14 @@ struct mdss_pll_resources {
 	u32		resource_ref_cnt;
 
 	/*
+	 * True while dsi_pll_clock_register_10nm() is registering clocks with
+	 * CCF.  clk_register() calls recalc_rate/get_parent under
+	 * prepare_lock, so touching the PLL registers (which may enable the
+	 * iface clock via clk_prepare_enable) through regmap would deadlock.
+	 */
+	bool		clk_registering;
+
+	/*
 	 * Keep track to resource status to avoid updating same status for the
 	 * pll from different paths
 	 */
